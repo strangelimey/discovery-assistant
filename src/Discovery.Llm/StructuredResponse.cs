@@ -4,13 +4,13 @@ namespace Discovery.Llm;
 public sealed record StructuredResponse<T>(T Value, ChatResponse Envelope);
 
 /// <summary>
-/// Thrown when the model could not produce output matching the requested type,
-/// including after the corrective retry. Carries the raw text so failures are
-/// diagnosable (and auditable) rather than swallowed.
+/// Thrown when a single structured-output attempt did not yield a valid
+/// instance of the requested type. Carries the FULL response envelope, so
+/// callers (retry policy, instrumentation, audit log) can still see what the
+/// model said, why it stopped, and what the attempt cost.
 /// </summary>
-public sealed class StructuredOutputException(string message, string rawText, ChatStopReason stopReason)
+public sealed class StructuredOutputException(string message, ChatResponse response)
 	: Exception(message)
 {
-	public string RawText { get; } = rawText;
-	public ChatStopReason StopReason { get; } = stopReason;
+	public ChatResponse Response { get; } = response;
 }

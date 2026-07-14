@@ -38,7 +38,7 @@ dotnet run --project src/Discovery.Api
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M0 | Solution skeleton, Docker Compose, CI, architecture docs | ✅ |
-| M1 | LLM provider abstraction — streaming, structured output, cost instrumentation | — |
+| M1 | LLM provider abstraction — streaming, structured output, cost instrumentation | ✅ |
 | M2 | Ingestion + RAG pipeline with citation-grounded answers | — |
 | M3 | Guardrails — mandatory citations, schema validation, PII redaction, refusal | — |
 | M4 | Evaluation harness in CI with build-failing thresholds | — |

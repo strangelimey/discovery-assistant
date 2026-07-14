@@ -79,7 +79,9 @@ public class AnthropicChatModelSmokeTests
 	[AnthropicApiFact]
 	public async Task Extracts_a_typed_object_via_structured_output()
 	{
-		IChatModel chatModel = new AnthropicChatModel(new AnthropicClient(), "claude-opus-4-8");
+		// Composed as in production: retry policy around the provider adapter.
+		IChatModel chatModel = new StructuredRetryChatModel(
+			new AnthropicChatModel(new AnthropicClient(), "claude-opus-4-8"));
 
 		var result = await chatModel.CompleteStructuredAsync<ExtractedParticipant>(new ChatRequest
 		{
