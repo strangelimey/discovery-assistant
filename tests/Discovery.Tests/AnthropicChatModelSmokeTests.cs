@@ -73,4 +73,29 @@ public class AnthropicChatModelSmokeTests
 		Assert.True(completed.Response.Usage.InputTokens > 0);
 		Assert.True(completed.Response.Usage.OutputTokens > 0);
 	}
+
+	private sealed record ExtractedParticipant(string FullName, string Organisation, bool IsLegalCounsel);
+
+	[AnthropicApiFact]
+	public async Task Extracts_a_typed_object_via_structured_output()
+	{
+		IChatModel chatModel = new AnthropicChatModel(new AnthropicClient(), "claude-opus-4-8");
+
+		var result = await chatModel.CompleteStructuredAsync<ExtractedParticipant>(new ChatRequest
+		{
+			SystemPrompt = "Extract the participant described in the user's text.",
+			Messages =
+			[
+				ChatMessage.User(
+					"Deposition attended by Sarah Whitfield of Harrington & Bligh LLP, " +
+					"acting as counsel for the defendant."),
+			],
+			MaxTokens = 2048,
+		});
+
+		Assert.Equal("Sarah Whitfield", result.Value.FullName);
+		Assert.Contains("Harrington", result.Value.Organisation);
+		Assert.True(result.Value.IsLegalCounsel);
+		Assert.Equal(ChatStopReason.EndTurn, result.Envelope.StopReason);
+	}
 }

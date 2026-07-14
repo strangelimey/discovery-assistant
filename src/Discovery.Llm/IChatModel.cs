@@ -18,4 +18,12 @@ public interface IChatModel
 	/// carrying the full response envelope.
 	/// </summary>
 	IAsyncEnumerable<ChatStreamEvent> StreamAsync(ChatRequest request, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// One request whose answer must be an instance of <typeparamref name="T"/>.
+	/// The provider is constrained to a JSON schema derived from T, the reply
+	/// is validated by deserialization, and one corrective retry is attempted
+	/// on invalid output before a <see cref="StructuredOutputException"/> is thrown.
+	/// </summary>
+	Task<StructuredResponse<T>> CompleteStructuredAsync<T>(ChatRequest request, CancellationToken cancellationToken = default);
 }

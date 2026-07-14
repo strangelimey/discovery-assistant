@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json;
 using Anthropic;
 using Anthropic.Core;
 using Anthropic.Models.Messages;
@@ -14,7 +15,11 @@ public sealed class AnthropicChatModel(AnthropicClient client, string model) : I
 	public async Task<ChatResponse> CompleteAsync(ChatRequest request, CancellationToken cancellationToken = default)
 	{
 		var message = await client.Messages.Create(BuildParams(request), cancellationToken: cancellationToken);
+		return MapResponse(message);
+	}
 
+	private ChatResponse MapResponse(Message message)
+	{
 		// Content is a list of typed blocks (thinking, text, tool_use...).
 		// For a plain completion we keep only the text blocks.
 		var text = string.Concat(
@@ -75,10 +80,81 @@ public sealed class AnthropicChatModel(AnthropicClient client, string model) : I
 		});
 	}
 
-	private MessageCreateParams BuildParams(ChatRequest request) => new()
+	public async Task<StructuredResponse<T>> CompleteStructuredAsync<T>(
+		ChatRequest request,
+		CancellationToken cancellationToken = default)
+	{
+		var schema = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+			LlmJson.SchemaFor<T>().ToJsonString())!;
+
+		var currentRequest = request;
+		const int maxAttempts = 2;
+
+		for (var attempt = 1; ; attempt++)
+		{
+			var parameters = BuildParams(currentRequest, schema);
+			var message = await client.Messages.Create(parameters, cancellationToken: cancellationToken);
+			var response = MapResponse(message);
+
+			// A refusal or truncation can't produce schema-valid JSON, and
+			// retrying the identical request won't fix either - fail fast
+			// with the reason preserved.
+			if (response.StopReason != ChatStopReason.EndTurn)
+			{
+				throw new StructuredOutputException(
+					$"Model stopped with {response.StopReason} instead of completing structured output.",
+					response.Text,
+					response.StopReason);
+			}
+
+			string validationError;
+			try
+			{
+				var value = JsonSerializer.Deserialize<T>(response.Text, LlmJson.SerializerOptions);
+				if (value is not null)
+				{
+					return new StructuredResponse<T>(value, response);
+				}
+				validationError = "response deserialized to null";
+			}
+			catch (JsonException ex)
+			{
+				validationError = ex.Message;
+			}
+
+			if (attempt >= maxAttempts)
+			{
+				throw new StructuredOutputException(
+					$"Structured output still invalid after {maxAttempts} attempts: {validationError}",
+					response.Text,
+					response.StopReason);
+			}
+
+			// Typed retry: feed the model its own output and the concrete
+			// validation error, then ask again.
+			currentRequest = request with
+			{
+				Messages =
+				[
+					.. request.Messages,
+					ChatMessage.Assistant(response.Text),
+					ChatMessage.User(
+						$"That response failed validation: {validationError}. " +
+						"Respond again with ONLY a JSON object matching the schema."),
+				],
+			};
+		}
+	}
+
+	private MessageCreateParams BuildParams(
+		ChatRequest request,
+		Dictionary<string, JsonElement>? outputSchema = null) => new()
 	{
 		Model = model,
 		MaxTokens = request.MaxTokens,
+		OutputConfig = outputSchema is null
+			? null
+			: new OutputConfig { Format = new JsonOutputFormat { Schema = outputSchema } },
 		System = request.SystemPrompt is { } systemPrompt
 			? (MessageCreateParamsSystem)systemPrompt
 			: null,
