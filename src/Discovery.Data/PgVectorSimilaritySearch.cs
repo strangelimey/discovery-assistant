@@ -7,7 +7,7 @@ namespace Discovery.Data;
 
 /// <summary>
 /// ISimilaritySearch over pgvector: the OrderBy translates to the cosine
-/// distance operator and runs INSIDE Postgres against the HNSW index - the
+/// distance operator and runs INSIDE Postgres against the HNSW (hierarchical navigable small world) index - the
 /// vectors never travel to the application.
 /// </summary>
 public sealed class PgVectorSimilaritySearch(DiscoveryDbContext db) : ISimilaritySearch
