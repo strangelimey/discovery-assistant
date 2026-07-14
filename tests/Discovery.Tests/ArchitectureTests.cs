@@ -8,23 +8,23 @@ namespace Discovery.Tests;
 /// </summary>
 public class ArchitectureTests
 {
-    [Theory]
-    [InlineData("Discovery.Core", new string[0])]
-    [InlineData("Discovery.Llm", new[] { "Discovery.Core" })]
-    [InlineData("Discovery.Guardrails", new[] { "Discovery.Core" })]
-    [InlineData("Discovery.Rag", new[] { "Discovery.Core", "Discovery.Llm" })]
-    [InlineData("Discovery.Agent", new[] { "Discovery.Core", "Discovery.Llm" })]
-    [InlineData("Discovery.Data", new[] { "Discovery.Core" })]
-    public void Module_references_only_its_allowed_Discovery_assemblies(string module, string[] allowed)
-    {
-        var assembly = Assembly.Load(module);
+	[Theory]
+	[InlineData("Discovery.Core", new string[0])]
+	[InlineData("Discovery.Llm", new[] { "Discovery.Core" })]
+	[InlineData("Discovery.Guardrails", new[] { "Discovery.Core" })]
+	[InlineData("Discovery.Rag", new[] { "Discovery.Core", "Discovery.Llm" })]
+	[InlineData("Discovery.Agent", new[] { "Discovery.Core", "Discovery.Llm" })]
+	[InlineData("Discovery.Data", new[] { "Discovery.Core" })]
+	public void Module_references_only_its_allowed_Discovery_assemblies(string module, string[] allowed)
+	{
+		var assembly = Assembly.Load(module);
 
-        var discoveryReferences = assembly.GetReferencedAssemblies()
-            .Select(a => a.Name!)
-            .Where(name => name.StartsWith("Discovery.", StringComparison.Ordinal))
-            .Order()
-            .ToArray();
+		var discoveryReferences = assembly.GetReferencedAssemblies()
+			.Select(a => a.Name!)
+			.Where(name => name.StartsWith("Discovery.", StringComparison.Ordinal))
+			.Order()
+			.ToArray();
 
-        Assert.Subset(allowed.ToHashSet(), discoveryReferences.ToHashSet());
-    }
+		Assert.Subset(allowed.ToHashSet(), discoveryReferences.ToHashSet());
+	}
 }

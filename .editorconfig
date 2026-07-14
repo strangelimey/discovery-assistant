@@ -1,7 +1,16 @@
 root = true
 
-# All files
+# All files: tabs for indentation (spaces only for alignment within a line)
 [*]
+indent_style = tab
+
+# YAML forbids tabs — spaces are mandatory here
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+
+# Markdown: conventional spaces
+[*.md]
 indent_style = space
 
 # Xml files

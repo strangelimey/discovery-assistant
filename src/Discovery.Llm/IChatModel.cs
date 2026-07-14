@@ -9,5 +9,5 @@ namespace Discovery.Llm;
 /// </summary>
 public interface IChatModel
 {
-    Task<ChatResponse> CompleteAsync(ChatRequest request, CancellationToken cancellationToken = default);
+	Task<ChatResponse> CompleteAsync(ChatRequest request, CancellationToken cancellationToken = default);
 }

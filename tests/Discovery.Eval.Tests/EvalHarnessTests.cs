@@ -9,10 +9,10 @@ namespace Discovery.Eval.Tests;
 /// </summary>
 public class EvalHarnessTests
 {
-    [Fact]
-    public void Eval_module_is_loadable()
-    {
-        var assembly = Assembly.Load("Discovery.Eval");
-        Assert.NotNull(assembly);
-    }
+	[Fact]
+	public void Eval_module_is_loadable()
+	{
+		var assembly = Assembly.Load("Discovery.Eval");
+		Assert.NotNull(assembly);
+	}
 }

@@ -1,17 +1,17 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Discovery.Agent/Discovery.Agent.csproj" />
-    <Project Path="src/Discovery.Api/Discovery.Api.csproj" />
-    <Project Path="src/Discovery.Core/Discovery.Core.csproj" />
-    <Project Path="src/Discovery.Data/Discovery.Data.csproj" />
-    <Project Path="src/Discovery.Eval/Discovery.Eval.csproj" />
-    <Project Path="src/Discovery.Guardrails/Discovery.Guardrails.csproj" />
-    <Project Path="src/Discovery.Llm/Discovery.Llm.csproj" />
-    <Project Path="src/Discovery.Rag/Discovery.Rag.csproj" />
-    <Project Path="src/Discovery.Web/Discovery.Web.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Discovery.Eval.Tests/Discovery.Eval.Tests.csproj" />
-    <Project Path="tests/Discovery.Tests/Discovery.Tests.csproj" />
-  </Folder>
+	<Folder Name="/src/">
+		<Project Path="src/Discovery.Agent/Discovery.Agent.csproj" />
+		<Project Path="src/Discovery.Api/Discovery.Api.csproj" />
+		<Project Path="src/Discovery.Core/Discovery.Core.csproj" />
+		<Project Path="src/Discovery.Data/Discovery.Data.csproj" />
+		<Project Path="src/Discovery.Eval/Discovery.Eval.csproj" />
+		<Project Path="src/Discovery.Guardrails/Discovery.Guardrails.csproj" />
+		<Project Path="src/Discovery.Llm/Discovery.Llm.csproj" />
+		<Project Path="src/Discovery.Rag/Discovery.Rag.csproj" />
+		<Project Path="src/Discovery.Web/Discovery.Web.csproj" />
+	</Folder>
+	<Folder Name="/tests/">
+		<Project Path="tests/Discovery.Eval.Tests/Discovery.Eval.Tests.csproj" />
+		<Project Path="tests/Discovery.Tests/Discovery.Tests.csproj" />
+	</Folder>
 </Solution>
