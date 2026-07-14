@@ -9,5 +9,13 @@ namespace Discovery.Llm;
 /// </summary>
 public interface IChatModel
 {
+	/// <summary>One request, one complete answer. Use for background/batch work.</summary>
 	Task<ChatResponse> CompleteAsync(ChatRequest request, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// The same request, but answer text is yielded as it is generated —
+	/// for interactive UIs. Ends with a <see cref="ChatStreamEvent.Completed"/>
+	/// carrying the full response envelope.
+	/// </summary>
+	IAsyncEnumerable<ChatStreamEvent> StreamAsync(ChatRequest request, CancellationToken cancellationToken = default);
 }

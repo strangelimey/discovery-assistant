@@ -38,4 +38,39 @@ public class AnthropicChatModelSmokeTests
 		Assert.True(response.Usage.InputTokens > 0);
 		Assert.True(response.Usage.OutputTokens > 0);
 	}
+
+	[AnthropicApiFact]
+	public async Task Streams_text_deltas_then_a_completed_envelope()
+	{
+		IChatModel chatModel = new AnthropicChatModel(new AnthropicClient(), "claude-opus-4-8");
+
+		var deltas = new List<string>();
+		ChatStreamEvent.Completed? completed = null;
+
+		await foreach (var streamEvent in chatModel.StreamAsync(new ChatRequest
+		{
+			Messages = [ChatMessage.User("Count from 1 to 20, comma separated. Nothing else.")],
+			MaxTokens = 1024,
+		}))
+		{
+			switch (streamEvent)
+			{
+				case ChatStreamEvent.TextDelta delta:
+					Assert.Null(completed); // no text after the envelope
+					deltas.Add(delta.Text);
+					break;
+				case ChatStreamEvent.Completed done:
+					completed = done;
+					break;
+			}
+		}
+
+		Assert.NotNull(completed);
+		Assert.True(deltas.Count > 1, $"expected several deltas, got {deltas.Count}");
+		Assert.Equal(string.Concat(deltas), completed.Response.Text);
+		Assert.Contains("20", completed.Response.Text);
+		Assert.Equal(ChatStopReason.EndTurn, completed.Response.StopReason);
+		Assert.True(completed.Response.Usage.InputTokens > 0);
+		Assert.True(completed.Response.Usage.OutputTokens > 0);
+	}
 }
