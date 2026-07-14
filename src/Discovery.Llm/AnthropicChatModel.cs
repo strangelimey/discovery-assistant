@@ -36,20 +36,22 @@ public sealed class AnthropicChatModel(AnthropicClient client, string model) : I
 		var text = string.Concat(
 			message.Content.Select(b => b.Value).OfType<TextBlock>().Select(t => t.Text));
 
+		// The SDK's StopReason is an ApiEnum wrapper whose ToString() is NOT
+		// the wire value ("end_turn"); it does support equality against the
+		// wire strings, so map that way.
+		var stopReason = message.StopReason;
+		var mappedStopReason =
+			stopReason == "end_turn" ? ChatStopReason.EndTurn :
+			stopReason == "max_tokens" ? ChatStopReason.MaxTokens :
+			stopReason == "refusal" ? ChatStopReason.Refusal :
+			ChatStopReason.Other;
+
 		return new ChatResponse
 		{
 			Text = text,
-			StopReason = MapStopReason(message.StopReason?.ToString()),
+			StopReason = mappedStopReason,
 			Usage = new TokenUsage(message.Usage.InputTokens, message.Usage.OutputTokens),
 			Model = message.Model.ToString() ?? model,
 		};
 	}
-
-	private static ChatStopReason MapStopReason(string? stopReason) => stopReason switch
-	{
-		"end_turn" => ChatStopReason.EndTurn,
-		"max_tokens" => ChatStopReason.MaxTokens,
-		"refusal" => ChatStopReason.Refusal,
-		_ => ChatStopReason.Other,
-	};
 }
