@@ -79,7 +79,12 @@ builder.Services.AddScoped<IChunkRetriever>(sp => new SimilarityFloorRetriever(
 		sp.GetRequiredService<ISimilaritySearch>()),
 	sp.GetRequiredService<GuardrailOptions>()));
 builder.Services.AddScoped<DocumentIngestor>();
-builder.Services.AddScoped<IQuestionAnswerer, RagQuestionAnswerer>();
+// Answering wrapped in the no-citation-no-answer guardrail: an answered
+// result with zero valid citations is withheld and served as a refusal.
+builder.Services.AddScoped<IQuestionAnswerer>(sp => new CitationEnforcingAnswerer(
+	new RagQuestionAnswerer(
+		sp.GetRequiredService<IChunkRetriever>(),
+		sp.GetRequiredService<IChatModel>())));
 
 var app = builder.Build();
 
