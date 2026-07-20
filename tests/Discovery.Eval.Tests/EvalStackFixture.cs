@@ -35,6 +35,18 @@ public sealed class EvalFactAttribute : FactAttribute
 }
 
 /// <summary>
+/// Shares ONE EvalStackFixture across all eval test classes. Without this,
+/// each class gets its own fixture instance, xunit runs classes in parallel,
+/// and they race to insert the fixed eval matter (a duplicate-key failure on
+/// any fresh database - CI found it; a warm local database never could).
+/// </summary>
+[CollectionDefinition(Name)]
+public sealed class EvalStackCollection : ICollectionFixture<EvalStackFixture>
+{
+	public const string Name = "eval-stack";
+}
+
+/// <summary>
 /// Ingests the pinned eval corpus into a FIXED eval matter once per test run.
 /// Ingestion is idempotent per (matter, sourceRef), so on a database that has
 /// seen the corpus before (local dev) this is free - no re-embedding.

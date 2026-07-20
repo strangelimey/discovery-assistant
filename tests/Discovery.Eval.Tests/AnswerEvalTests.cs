@@ -3,8 +3,8 @@ using Xunit.Abstractions;
 
 namespace Discovery.Eval.Tests;
 
+[Collection(EvalStackCollection.Name)]
 public class AnswerEvalTests(EvalStackFixture fixture, ITestOutputHelper output)
-	: IClassFixture<EvalStackFixture>
 {
 	[FullEvalFact]
 	public async Task Full_pipeline_meets_quality_thresholds_over_the_golden_set()

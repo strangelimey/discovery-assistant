@@ -3,8 +3,8 @@ using Xunit.Abstractions;
 
 namespace Discovery.Eval.Tests;
 
+[Collection(EvalStackCollection.Name)]
 public class RetrievalEvalTests(EvalStackFixture fixture, ITestOutputHelper output)
-	: IClassFixture<EvalStackFixture>
 {
 	[EvalFact]
 	public async Task Retrieval_meets_quality_thresholds_over_the_golden_set()
