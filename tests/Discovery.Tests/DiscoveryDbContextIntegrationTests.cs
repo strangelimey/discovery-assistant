@@ -26,6 +26,7 @@ public sealed class PostgresFactAttribute : FactAttribute
 	}
 }
 
+[Collection(PostgresCollection.Name)]
 public class DiscoveryDbContextIntegrationTests
 {
 	private static DiscoveryDbContext CreateContext() => new(

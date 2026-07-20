@@ -38,6 +38,7 @@ public sealed class FullStackFactAttribute : FactAttribute
 	}
 }
 
+[Collection(PostgresCollection.Name)]
 public class RagPipelineSmokeTests
 {
 	[FullStackFact]

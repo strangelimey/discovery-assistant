@@ -4,6 +4,7 @@ using Pgvector;
 
 namespace Discovery.Tests;
 
+[Collection(PostgresCollection.Name)]
 public class PgVectorSimilaritySearchTests
 {
 	private static DiscoveryDbContext CreateContext() => new(
