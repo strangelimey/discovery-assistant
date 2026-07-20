@@ -1,5 +1,6 @@
 using Discovery.Data;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Discovery.Tests;
 
@@ -29,6 +30,14 @@ public sealed class MigratedDatabaseFixture : IAsyncLifetime
 						npgsql => npgsql.UseVector())
 					.Options);
 			await db.Database.MigrateAsync();
+
+			// The connection that RAN the migration cached the database's
+			// type catalogue before CREATE EXTENSION vector executed - and
+			// that cache is shared with later connections. Reload it, or
+			// every vector write fails with "cannot resolve 'vector'".
+			var connection = (NpgsqlConnection)db.Database.GetDbConnection();
+			await connection.OpenAsync();
+			await connection.ReloadTypesAsync();
 		}
 		catch
 		{

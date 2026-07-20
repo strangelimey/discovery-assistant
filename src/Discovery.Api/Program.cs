@@ -98,10 +98,17 @@ builder.Services.AddScoped<IQuestionAnswerer>(sp => new CitationEnforcingAnswere
 
 var app = builder.Build();
 
-// Schema is self-installing: pending migrations apply at startup.
+// Schema is self-installing: pending migrations apply at startup. The type
+// catalogue is then reloaded - it was cached at connection open, BEFORE the
+// migration's CREATE EXTENSION vector ran, and the stale cache would fail
+// every vector write on a fresh database.
 using (var scope = app.Services.CreateScope())
 {
-	scope.ServiceProvider.GetRequiredService<DiscoveryDbContext>().Database.Migrate();
+	var db = scope.ServiceProvider.GetRequiredService<DiscoveryDbContext>();
+	db.Database.Migrate();
+	var connection = (Npgsql.NpgsqlConnection)db.Database.GetDbConnection();
+	connection.Open();
+	connection.ReloadTypes();
 }
 
 if (app.Environment.IsDevelopment())

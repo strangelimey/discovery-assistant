@@ -70,6 +70,12 @@ public sealed class EvalStackFixture : IAsyncLifetime
 				.Options);
 		await Db.Database.MigrateAsync();
 
+		// Reload the cached type catalogue: it was captured at connection
+		// open, before the migration's CREATE EXTENSION vector executed.
+		var connection = (Npgsql.NpgsqlConnection)Db.Database.GetDbConnection();
+		await connection.OpenAsync();
+		await connection.ReloadTypesAsync();
+
 		Embedder = new OpenAIEmbeddingModel(new HttpClient(), new OpenAIEmbeddingOptions
 		{
 			ApiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY")!,
