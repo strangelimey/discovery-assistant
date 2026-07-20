@@ -23,6 +23,7 @@
 		<ProjectReference Include="..\..\src\Discovery.Rag\Discovery.Rag.csproj" />
 		<ProjectReference Include="..\..\src\Discovery.Data\Discovery.Data.csproj" />
 		<ProjectReference Include="..\..\src\Discovery.Llm\Discovery.Llm.csproj" />
+		<ProjectReference Include="..\..\src\Discovery.Guardrails\Discovery.Guardrails.csproj" />
 	</ItemGroup>
 
 </Project>

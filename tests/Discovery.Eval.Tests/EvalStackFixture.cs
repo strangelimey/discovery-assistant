@@ -1,6 +1,8 @@
 using System.Net.Sockets;
+using Anthropic;
 using Discovery.Core;
 using Discovery.Data;
+using Discovery.Guardrails;
 using Discovery.Llm;
 using Discovery.Rag;
 using Microsoft.EntityFrameworkCore;
@@ -83,4 +85,68 @@ public sealed class EvalStackFixture : IAsyncLifetime
 	}
 
 	public async Task DisposeAsync() => await Db.DisposeAsync();
+
+	/// <summary>
+	/// The production answering pipeline exactly as the API composes it:
+	/// similarity floor on retrieval, citation enforcement on answers,
+	/// redaction + typed retry around the chat model.
+	/// </summary>
+	public IQuestionAnswerer BuildProductionAnswerer()
+	{
+		var guardrails = new GuardrailOptions();
+		var redactor = new PiiRedactor();
+		IChatModel chatModel = new StructuredRetryChatModel(
+			new RedactingChatModel(
+				new AnthropicChatModel(new AnthropicClient(), "claude-opus-4-8"),
+				redactor));
+
+		var guardedRetriever = new SimilarityFloorRetriever(RawRetriever, guardrails);
+		return new CitationEnforcingAnswerer(
+			new RagQuestionAnswerer(guardedRetriever, chatModel));
+	}
+
+	/// <summary>The groundedness judge on the CHEAP model - it verifies, it doesn't generate.</summary>
+	public GroundednessJudge BuildJudge() => new(
+		new StructuredRetryChatModel(
+			new AnthropicChatModel(new AnthropicClient(), "claude-haiku-4-5",
+				useAdaptiveThinking: false)));
+}
+
+/// <summary>
+/// Gate for the EXPENSIVE eval (54 frontier-model answers + judge calls,
+/// ~$1.20/run): everything EvalFact needs, plus the Anthropic key, plus an
+/// explicit RUN_FULL_EVAL=1 opt-in so it never fires by accident.
+/// </summary>
+public sealed class FullEvalFactAttribute : FactAttribute
+{
+	public FullEvalFactAttribute()
+	{
+		if (Environment.GetEnvironmentVariable("RUN_FULL_EVAL") != "1")
+		{
+			Skip = "RUN_FULL_EVAL is not set - the full answer eval spends real money and must be opted into.";
+			return;
+		}
+		if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")))
+		{
+			Skip = "ANTHROPIC_API_KEY is not set.";
+			return;
+		}
+		if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OPENAI_API_KEY")))
+		{
+			Skip = "OPENAI_API_KEY is not set.";
+			return;
+		}
+		try
+		{
+			using var client = new TcpClient();
+			if (!client.ConnectAsync("localhost", 5432).Wait(500))
+			{
+				Skip = "Postgres is not reachable - run 'docker compose up -d'.";
+			}
+		}
+		catch
+		{
+			Skip = "Postgres is not reachable - run 'docker compose up -d'.";
+		}
+	}
 }

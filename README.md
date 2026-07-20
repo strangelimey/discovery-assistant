@@ -41,14 +41,16 @@ dotnet run --project src/Discovery.Api
 | M1 | LLM provider abstraction — streaming, structured output, cost instrumentation | ✅ |
 | M2 | Ingestion + RAG pipeline with citation-grounded answers | ✅ |
 | M3 | Guardrails — mandatory citations, schema validation, PII redaction, refusal | ✅ |
-| M4 | Evaluation harness in CI with build-failing thresholds | — |
+| M4 | Evaluation harness in CI with build-failing thresholds | ✅ |
 | M5 | Agent tool-calling + memory (short-term / long-term / matter-scoped) | — |
 | M6 | Blazor reviewer UI + audit log view | — |
 | M7 | Write-up: where LLMs quietly fail | — |
 
 Architecture and dependency rules: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-Evaluation methodology and current scores will land in `docs/EVALUATION.md`
-with M4.
+Evaluation methodology, current scores, and honest failure analysis:
+[docs/EVALUATION.md](docs/EVALUATION.md) — headline baseline: retrieval
+recall@5 0.977, refusal correctness 1.000, groundedness 0.953, with
+build-failing thresholds under each.
 
 The corpus is public-domain material only (e.g. the Enron email dataset).
 Nothing real or sensitive is stored in this repository or its database.

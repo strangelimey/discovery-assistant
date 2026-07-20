@@ -5,10 +5,31 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: discovery
+          POSTGRES_USER: discovery
+          POSTGRES_PASSWORD: discovery_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U discovery -d discovery"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # Absent secrets are fine: keyed tests skip themselves and CI stays
+      # green. With keys configured, the live smoke tests and the cheap
+      # retrieval eval run on every push.
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -24,3 +45,40 @@ jobs:
 
       - name: Test
         run: dotnet test --no-build --configuration Release --logger "trx;LogFileName=results.trx"
+
+  # The full answer eval spends real money (~$1.20/run: 54 frontier-model
+  # answers plus judge calls), so it runs on PRs and manual dispatch only -
+  # never on every push. See docs/EVALUATION.md for metrics and baselines.
+  full-eval:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: discovery
+          POSTGRES_USER: discovery
+          POSTGRES_PASSWORD: discovery_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U discovery -d discovery"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      RUN_FULL_EVAL: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Full evaluation
+        run: dotnet test tests/Discovery.Eval.Tests --configuration Release --logger "console;verbosity=detailed"

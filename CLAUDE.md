@@ -33,8 +33,9 @@ docker compose up -d         # Postgres + pgvector on localhost:5432
 
 ## Milestones
 
-M0 skeleton ✅ · M1 LLM integration · M2 ingestion + RAG · M3 guardrails ·
-M4 evaluation harness (the centrepiece) · M5 agent tools + memory ·
+M0 skeleton ✅ · M1 LLM integration ✅ · M2 ingestion + RAG ✅ ·
+M3 guardrails ✅ · M4 evaluation harness ✅ (baselines in docs/EVALUATION.md;
+full eval needs RUN_FULL_EVAL=1, ~$1.20/run) · M5 agent tools + memory ·
 M6 reviewer UI + audit view · M7 write-up and publish.
 
 Each milestone ends working, committed, and described in the README. Don't

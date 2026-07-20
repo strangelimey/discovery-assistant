@@ -10,7 +10,13 @@ namespace Discovery.Llm;
 // Deliberately NOT in a Discovery.Llm.Anthropic sub-namespace: a namespace
 // segment named "Anthropic" would shadow the SDK's root namespace and make
 // every reference to it ambiguous.
-public sealed class AnthropicChatModel(AnthropicClient client, string model) : IChatModel
+// useAdaptiveThinking: adaptive thinking is supported on Opus/Sonnet-tier
+// models and improves hard-question quality; smaller models (Haiku 4.5)
+// reject the parameter, so callers binding those must pass false.
+public sealed class AnthropicChatModel(
+	AnthropicClient client,
+	string model,
+	bool useAdaptiveThinking = true) : IChatModel
 {
 	public async Task<ChatResponse> CompleteAsync(ChatRequest request, CancellationToken cancellationToken = default)
 	{
@@ -138,7 +144,7 @@ public sealed class AnthropicChatModel(AnthropicClient client, string model) : I
 			: null,
 		// Adaptive thinking: the model decides per-request whether to reason
 		// privately before answering. Omitting this runs with thinking off.
-		Thinking = new ThinkingConfigAdaptive(),
+		Thinking = useAdaptiveThinking ? (ThinkingConfigParam)new ThinkingConfigAdaptive() : null,
 		Messages = request.Messages
 			.Select(m => new MessageParam
 			{
