@@ -2,6 +2,7 @@ using Anthropic;
 using Discovery.Api;
 using Discovery.Core;
 using Discovery.Data;
+using Discovery.Guardrails;
 using Discovery.Llm;
 using Discovery.Rag;
 using Microsoft.EntityFrameworkCore;
@@ -61,10 +62,22 @@ builder.Services.AddSingleton<IEmbeddingModel>(sp =>
 	});
 });
 
+// --- Guardrails ---
+builder.Services.AddSingleton(new GuardrailOptions
+{
+	MinSimilarity = builder.Configuration.GetValue<double?>("Guardrails:MinSimilarity") ?? 0.25,
+});
+
 // --- RAG pipeline ---
 builder.Services.AddScoped<IIngestionStore, EfIngestionStore>();
 builder.Services.AddScoped<ISimilaritySearch, PgVectorSimilaritySearch>();
-builder.Services.AddScoped<IChunkRetriever, ChunkRetriever>();
+// Retrieval is wrapped in the similarity-floor guardrail: weak evidence is
+// discarded here, so off-corpus questions refuse before any model spend.
+builder.Services.AddScoped<IChunkRetriever>(sp => new SimilarityFloorRetriever(
+	new ChunkRetriever(
+		sp.GetRequiredService<IEmbeddingModel>(),
+		sp.GetRequiredService<ISimilaritySearch>()),
+	sp.GetRequiredService<GuardrailOptions>()));
 builder.Services.AddScoped<DocumentIngestor>();
 builder.Services.AddScoped<IQuestionAnswerer, RagQuestionAnswerer>();
 
