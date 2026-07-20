@@ -2,6 +2,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Discovery.Core\Discovery.Core.csproj" />
+		<ProjectReference Include="..\Discovery.Llm\Discovery.Llm.csproj" />
 	</ItemGroup>
 
 	<PropertyGroup>

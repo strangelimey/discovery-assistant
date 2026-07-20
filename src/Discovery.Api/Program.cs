@@ -36,13 +36,16 @@ builder.Services.AddSingleton<IChatModel>(sp =>
 		llm.GetValue<decimal>("ChatInputUsdPerMillionTokens"),
 		llm.GetValue<decimal>("ChatOutputUsdPerMillionTokens"));
 
-	// Composition order matters: retry OUTSIDE instrumentation, so each
-	// retry attempt is costed and logged individually.
+	// Composition order matters: retry OUTSIDE instrumentation (each attempt
+	// costed individually); redaction INNERMOST (nothing reaches the provider
+	// adapter unredacted, retry echoes included).
 	return new StructuredRetryChatModel(
 		new InstrumentedChatModel(
-			new AnthropicChatModel(
-				sp.GetRequiredService<AnthropicClient>(),
-				llm.GetValue<string>("ChatModel") ?? "claude-opus-4-8"),
+			new RedactingChatModel(
+				new AnthropicChatModel(
+					sp.GetRequiredService<AnthropicClient>(),
+					llm.GetValue<string>("ChatModel") ?? "claude-opus-4-8"),
+				sp.GetRequiredService<PiiRedactor>()),
 			pricing,
 			sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<InstrumentedChatModel>>()));
 });
@@ -54,12 +57,14 @@ builder.Services.AddSingleton<IEmbeddingModel>(sp =>
 	var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY")
 		?? throw new InvalidOperationException("OPENAI_API_KEY environment variable is not set.");
 	var httpClient = sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(OpenAIEmbeddingModel));
-	return new OpenAIEmbeddingModel(httpClient, new OpenAIEmbeddingOptions
-	{
-		ApiKey = apiKey,
-		Model = llm.GetValue<string>("EmbeddingModel") ?? "text-embedding-3-small",
-		Dimensions = llm.GetValue<int?>("EmbeddingDimensions") ?? DiscoveryDbContext.EmbeddingDimensions,
-	});
+	return new RedactingEmbeddingModel(
+		new OpenAIEmbeddingModel(httpClient, new OpenAIEmbeddingOptions
+		{
+			ApiKey = apiKey,
+			Model = llm.GetValue<string>("EmbeddingModel") ?? "text-embedding-3-small",
+			Dimensions = llm.GetValue<int?>("EmbeddingDimensions") ?? DiscoveryDbContext.EmbeddingDimensions,
+		}),
+		sp.GetRequiredService<PiiRedactor>());
 });
 
 // --- Guardrails ---
@@ -67,6 +72,11 @@ builder.Services.AddSingleton(new GuardrailOptions
 {
 	MinSimilarity = builder.Configuration.GetValue<double?>("Guardrails:MinSimilarity") ?? 0.25,
 });
+builder.Services.AddSingleton(new PiiRedactor(new PiiRedactionOptions
+{
+	RedactPhone = builder.Configuration.GetValue<bool?>("Guardrails:Pii:RedactPhone") ?? false,
+	RedactEmail = builder.Configuration.GetValue<bool?>("Guardrails:Pii:RedactEmail") ?? false,
+}));
 
 // --- RAG pipeline ---
 builder.Services.AddScoped<IIngestionStore, EfIngestionStore>();

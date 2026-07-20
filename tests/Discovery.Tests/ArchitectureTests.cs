@@ -11,7 +11,9 @@ public class ArchitectureTests
 	[Theory]
 	[InlineData("Discovery.Core", new string[0])]
 	[InlineData("Discovery.Llm", new[] { "Discovery.Core" })]
-	[InlineData("Discovery.Guardrails", new[] { "Discovery.Core" })]
+	// Guardrails gained Llm in M3: PII redaction decorates the model ports,
+	// and those ports live in Llm. Amended here and in ARCHITECTURE.md together.
+	[InlineData("Discovery.Guardrails", new[] { "Discovery.Core", "Discovery.Llm" })]
 	[InlineData("Discovery.Rag", new[] { "Discovery.Core", "Discovery.Llm" })]
 	[InlineData("Discovery.Agent", new[] { "Discovery.Core", "Discovery.Llm" })]
 	[InlineData("Discovery.Data", new[] { "Discovery.Core" })]

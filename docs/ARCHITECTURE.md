@@ -35,7 +35,7 @@ Allowed references between Discovery modules:
 | --------------------- | -------------------------------- |
 | `Discovery.Core`      | *(nothing)*                      |
 | `Discovery.Llm`       | Core                             |
-| `Discovery.Guardrails`| Core                             |
+| `Discovery.Guardrails`| Core, Llm *(added M3: redaction decorates the model ports)* |
 | `Discovery.Rag`       | Core, Llm                        |
 | `Discovery.Agent`     | Core, Llm                        |
 | `Discovery.Data`      | Core                             |
